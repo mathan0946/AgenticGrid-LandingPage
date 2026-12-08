@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from 'motion/react'
 import { Activity, Bot, BrainCircuit, Monitor, Network, Target, Zap, type LucideIcon } from 'lucide-react'
-import { Counter, EASE, Eyebrow, PinRail, Reveal, Rise, Spot, usePin } from '../components/fx'
+import { Counter, EASE, Eyebrow, PinRail, Reveal, Rise, Spot, useMedia, usePin } from '../components/fx'
 
 /* ================================================================== PIPELINE (sticky horizontal) */
 const MODULES: Array<{ m: string; icon: LucideIcon; title: string; tech: string; body: string; tag: 'continuous' | 'on request' }> = [
@@ -20,12 +20,23 @@ export function Pipeline() {
   const [dist, setDist] = useState(0)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
   const p = useSpring(scrollYProgress, { stiffness: 80, damping: 22, mass: 0.3 })
-  const x = useTransform(p, [0.06, 0.84], [0, -dist])
+  const smooth = useTransform(p, [0.06, 0.84], [0, -dist])
   const fill = useTransform(p, [0.06, 0.84], [0, 1])
   const [step, setStep] = useState(0)
   useMotionValueEvent(p, 'change', (v) => setStep(Math.max(0, Math.min(6, Math.floor(((v - 0.06) / 0.78) * 7)))))
+  // phones: one card at a time, snapped to the left edge
+  const phone = useMedia('(max-width: 899px)')
+  const [stride, setStride] = useState(0)
+  const snapped = useSpring(0, { stiffness: 170, damping: 26 })
+  useEffect(() => { snapped.set(-Math.min(dist, step * stride)) }, [step, stride, dist, snapped])
+  const x = phone ? snapped : smooth
   useEffect(() => {
-    const measure = () => { if (track.current) setDist(Math.max(0, track.current.scrollWidth - window.innerWidth + 64)) }
+    const measure = () => {
+      if (!track.current) return
+      const cards = track.current.children
+      if (cards.length > 1) setStride((cards[1] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft)
+      setDist(Math.max(0, track.current.scrollWidth - window.innerWidth + (window.innerWidth < 900 ? 18 : 64)))
+    }
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)

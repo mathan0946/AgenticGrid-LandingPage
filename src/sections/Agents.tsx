@@ -97,6 +97,10 @@ export function Agents() {
           </div>
           <Tilt className="report" max={4}>
             <div className="report-top"><span className="kicker">Root cause · AI-generated · advisory</span><span className="report-conf">confidence {shown >= 3 ? '60 %' : '—'}</span></div>
+            <div className="rca-mini" aria-hidden="true">
+              <div>{STAGES.map((s, i) => <i key={s.k} className={i < shown ? 'is-done' : i === shown ? 'is-run' : ''} />)}</div>
+              <span>{shown < STAGES.length ? <>Stage {shown + 1}/{STAGES.length} · <b>{STAGES[shown].k}</b></> : <b>Report ready</b>}</span>
+            </div>
             <AnimatePresence mode="wait">
               {shown < 3
                 ? <motion.div key={`stage-${shown}`} className="stage-panel" initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }} transition={{ duration: 0.45, ease: EASE }}>

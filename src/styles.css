@@ -511,3 +511,12 @@ kbd { font: 500 12px/1 var(--mono); padding: 3px 6px; border-radius: 6px; border
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* no sideways wobble on phones */
+html, body { overflow-x: clip; }
+@media (max-width: 899px) {
+  .pipeline { height: 480vh; }
+  .pipeline-track { gap: 14px; padding-left: calc((100vw - var(--wrap)) / 2); padding-right: 18px; }
+  .pipeline-track .mod { width: calc(var(--wrap) - 34px); }
+}
+@media (max-width: 720px) { .footer-big { font-size: 17vw; white-space: nowrap; } }

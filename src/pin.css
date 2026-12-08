@@ -106,3 +106,53 @@
 .dev-meta { display: flex; justify-content: space-between; font: 11px/1 var(--mono); color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
 .dev-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; }
 .dev-actions .btn { padding: 15px 22px; }
+
+/* ---------------------------------------------------------------- phones: hold the section's bottom edge */
+@media (max-width: 899px) {
+  .pin-zone.is-on > .pin-inner {
+    position: sticky; top: var(--pin-top, 0px); height: auto; overflow: visible;
+    display: block; padding: 110px 0 28px;
+  }
+  .pin-rail { display: none; }
+  .pin-zone.is-on .sec-head { margin-bottom: 36px; }
+  .has-pin .pin-zone.is-on { margin-bottom: 0; }
+  .detect.has-pin, .agents.has-pin, .twin.has-pin, .amply.has-pin { padding-bottom: 80px; }
+  .pin-zone.is-on .loop { max-width: min(330px, 100%); margin-inline: auto; }
+  .pin-zone.is-on .stage-panel { min-height: 300px; }
+}
+
+/* rca: compact stage tracker inside the report, phones only */
+.rca-mini { display: none; }
+@media (max-width: 899px) {
+  .pin-zone.is-on .rca-stages { display: none; }
+  .rca-mini { display: block; margin-top: 16px; }
+  .rca-mini > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .rca-mini i { height: 3px; border-radius: 3px; background: var(--line2); transition: background .4s; }
+  .rca-mini i.is-done { background: var(--lime); }
+  .rca-mini i.is-run { background: linear-gradient(90deg, var(--lime), var(--line2)); }
+  .rca-mini span { display: block; margin-top: 10px; font: 11.5px/1 var(--mono); color: var(--dim); letter-spacing: .06em; text-transform: uppercase; }
+  .rca-mini b { color: var(--lime); font-weight: 500; }
+  .pin-zone.is-on .stage-panel { margin-top: 18px; }
+}
+
+/* twin loop on phones: smaller, no captions, so the loop and the residual card fit one screen */
+@media (max-width: 720px) {
+  .loop { max-width: min(300px, 86vw); }
+  .pin-zone.is-on .loop { max-width: min(280px, 80vw); }
+  .loop-node small { display: none; }
+  .loop-node span { width: 46px; height: 46px; border-radius: 14px; margin-bottom: 2px; }
+  .loop-node b { font-size: 15px; }
+  .loop-core b { font-size: 38px; }
+  .loop-core span { font-size: 9.5px; }
+  .twin-grid { gap: 20px !important; }
+}
+
+/* roster graph on phones: keep nodes readable and let the graph swipe sideways */
+@media (max-width: 720px) {
+  .graph-card { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .graph-card .graph-svg { width: 760px; max-width: none; max-height: none; height: auto; }
+}
+@media (max-width: 899px) {
+  /* keep the section's tallest height so a shorter step never leaves a gap under the card */
+  .pin-zone.is-on > .pin-inner { min-height: var(--pin-min, auto); display: flex; flex-direction: column; justify-content: flex-end; }
+}

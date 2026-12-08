@@ -211,16 +211,65 @@ export function useMedia(query: string) {
  * Returns the section ref, its height, the live progress and the current step.
  * Pinning is skipped on small screens and for reduced motion; callers then fall back to timers.
  */
-export function usePin(steps: number, vhPerStep = 45) {
+export function usePin(steps: number, vhPerStep = 45, opts: { mobile?: boolean; mobileVh?: number } = {}) {
   const ref = useRef<HTMLElement>(null)
-  const enabled = useMedia('(min-width: 900px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)')
+  const full = useMedia('(min-width: 900px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)')
+  // phones: the heading scrolls by, then the section holds with its bottom edge on the screen's bottom edge
+  const phone = useMedia('(max-width: 899px) and (prefers-reduced-motion: no-preference)') && opts.mobile !== false
+  const enabled = full || phone
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
+  const progress = useMotionValue(0)
   const [step, setStep] = useState(0)
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    const s = Math.max(0, Math.min(steps - 1, Math.floor(v * steps)))
+  const [tail, setTail] = useState<{ inner: number; vh: number } | null>(null)
+  const geo = useRef({ lead: 0, hold: 1 })
+
+  useEffect(() => {
+    if (!phone) { setTail(null); return }
+    const zone = ref.current
+    const inner = zone?.firstElementChild as HTMLElement | null
+    if (!zone || !inner) return
+    let vh = document.documentElement.clientHeight
+    let w = window.innerWidth
+    const measure = () => setTail((old) => {
+      // never shrink while the viewport is unchanged, so a step that changes height cannot move the step boundary back
+      const h = Math.ceil(inner.offsetHeight)
+      const next = { inner: old && old.vh === vh ? Math.max(old.inner, h) : h, vh }
+      return old && Math.abs(old.inner - next.inner) < 2 && old.vh === next.vh ? old : next
+    })
+    const ro = new ResizeObserver(measure)
+    ro.observe(inner)
+    // the address bar changes innerHeight while scrolling; only re-measure the viewport on a real resize
+    const onResize = () => { if (window.innerWidth !== w) { w = window.innerWidth; vh = document.documentElement.clientHeight; setTail(null); measure() } }
+    window.addEventListener('resize', onResize)
+    measure()
+    return () => { ro.disconnect(); window.removeEventListener('resize', onResize) }
+  }, [phone])
+
+  const hold = phone && tail ? Math.round(steps * (opts.mobileVh ?? 38) * tail.vh / 100) : 0
+  const lead = phone && tail ? Math.max(0, tail.inner - tail.vh) : 0
+  geo.current = { lead, hold: Math.max(1, hold) }
+  const sync = (v: number) => {
+    let p = v
+    if (phone && tail) {
+      const travelled = v * (lead + hold)
+      p = Math.max(0, Math.min(1, (travelled - lead) / geo.current.hold))
+    }
+    progress.set(p)
+    const s = Math.max(0, Math.min(steps - 1, Math.floor(p * steps)))
     setStep((old) => (old === s ? old : s))
-  })
-  return { ref, enabled, step, progress: scrollYProgress, height: enabled ? `${100 + steps * vhPerStep}vh` : undefined }
+  }
+  useMotionValueEvent(scrollYProgress, 'change', sync)
+  useEffect(() => { sync(scrollYProgress.get()) }, [phone, tail]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const zone = ref.current
+    if (!zone) return
+    zone.style.setProperty('--pin-top', phone && tail ? `${Math.min(0, tail.vh - tail.inner)}px` : '0px')
+    zone.style.setProperty('--pin-min', phone && tail ? `${tail.inner}px` : 'auto')
+  }, [phone, tail])
+
+  const height = full ? `${100 + steps * vhPerStep}vh` : phone && tail ? `${tail.inner + hold}px` : undefined
+  return { ref, enabled, phone, step, progress, height }
 }
 
 export function PinRail({ progress, step, steps, label }: { progress: MotionValue<number>; step: number; steps: number; label: string }) {

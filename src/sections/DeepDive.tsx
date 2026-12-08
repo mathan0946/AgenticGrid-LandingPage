@@ -66,7 +66,7 @@ const ROSTER_STEPS = 17
 
 export function AgentRoster() {
   const [g0, setG] = useState(0)
-  const pin = usePin(ROSTER_STEPS, 24)
+  const pin = usePin(ROSTER_STEPS, 24, { mobile: false })
   const g = pin.enabled ? (pin.step >= STARTS[2] ? 2 : pin.step >= STARTS[1] ? 1 : 0) : g0
   const graph = GRAPHS[g]
   const box = useRef<HTMLDivElement>(null)
@@ -85,6 +85,16 @@ export function AgentRoster() {
   const node = graph.nodes.find((n) => n.id === activeId)!
   const byId = useMemo(() => Object.fromEntries(graph.nodes.map((n) => [n.id, n])), [graph])
   const prevId = picked || (pin.enabled && tick === 0) ? null : graph.order[(tick - 1 + graph.order.length) % graph.order.length]
+  // phones: the graph is wider than the card, so keep the highlighted node in view
+  const card = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = card.current
+    if (!el || el.scrollWidth <= el.clientWidth + 4) return
+    const n = graph.nodes.find((x) => x.id === activeId)
+    if (!n) return
+    const scale = el.scrollWidth / 950
+    el.scrollTo({ left: Math.max(0, n.x * scale - el.clientWidth / 2), behavior: 'smooth' })
+  }, [activeId, graph])
   const pickGraph = (i: number) => (pin.enabled ? scrollToPinStep(pin.ref.current, STARTS[i], ROSTER_STEPS) : setG(i))
 
   return <section className={`roster ${pin.enabled ? 'has-pin' : ''}`} id="agents-roster">
@@ -104,7 +114,7 @@ export function AgentRoster() {
         </button>)}
       </div>
       <div className="roster-grid" ref={box}>
-        <div className="graph-card">
+        <div className="graph-card" ref={card}>
           <div className="graph-head"><span className="kicker">{graph.trigger}</span><code>{graph.sub}</code></div>
           <AnimatePresence mode="wait">
             <motion.svg key={graph.key} viewBox="0 50 950 340" className="graph-svg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
@@ -230,7 +240,7 @@ export function ToolCall() {
   const inView = useInView(box, { margin: '-20% 0px' })
   const [s0, setS] = useState(0)
   const [auto, setAuto] = useState(true)
-  const pin = usePin(SEQ.length, 30)
+  const pin = usePin(SEQ.length, 30, { mobile: false })
   const s = pin.enabled ? pin.step : s0
   const go = (i: number) => { if (pin.enabled) scrollToPinStep(pin.ref.current, (i + SEQ.length) % SEQ.length, SEQ.length); else { setS((i + SEQ.length) % SEQ.length); setAuto(false) } }
   useEffect(() => {
